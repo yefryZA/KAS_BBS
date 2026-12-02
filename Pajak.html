@@ -75,7 +75,7 @@
         Simulasi & Perhitungan Pajak
       </h1>
       <p class="text-xs md:text-sm text-slate-400">
-        Rincian PPN Jual, PPN Beli (Exclude), PPN Net, dan PPh.
+        Rincian PPN Jual (Include/Exclude), PPN Beli (Exclude), PPN Net, dan PPh.
       </p>
     </header>
 
@@ -83,11 +83,11 @@
     <div class="bg-slate-900 border border-slate-800 p-5 md:p-6 rounded-2xl shadow-xl space-y-4">
       <div class="flex justify-between items-center">
         <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-          <span>⚙️</span> Transaksi
+          <span>⚙️</span> Parameter Transaksi
         </h2>
         <!-- TOMBOL RESET / HAPUS DATA -->
         <button onclick="hapusDataInput()" class="text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
-          <span>🗑️</span> Data
+          <span>🗑️</span> Hapus Data
         </button>
       </div>
       
@@ -226,22 +226,35 @@
 
     </div>
 
-  <!-- RINGKASAN: TOTAL BAYAR PEMBELI & KEUNTUNGAN BERSIH (2 CONTAINER TERPISAH) -->
+     
+    <!-- RINGKASAN: TOTAL BAYAR PEMBELI & KEUNTUNGAN BERSIH (3 BARIS RAPI DI HP) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       
       <!-- CONTAINER 1: TOTAL WAJIB BAYAR PEMBELI -->
-      <div class="bg-slate-900 border border-sky-500/30 p-5 rounded-2xl space-y-1.5 shadow-lg">
+      <div class="bg-slate-900 border border-sky-500/30 p-5 rounded-2xl space-y-1 shadow-lg">
         <p class="text-xs font-bold text-sky-400 uppercase tracking-wider">
           💳 Total Wajib Dibayar Pembeli (+ PPN)
         </p>
-       </div>
+        <p id="resRingkasBayarPembeli" class="val-font text-2xl font-black text-sky-400 pt-1">
+          Rp 0
+        </p>
+        <p id="resRingkasBayarPembeliPerM3" class="val-font text-xs font-bold text-sky-300/80">
+          Rp 0 / m³
+        </p>
+      </div>
 
       <!-- CONTAINER 2: KEUNTUNGAN BERSIH -->
-      <div class="bg-slate-900 border border-emerald-500/30 p-5 rounded-2xl space-y-1.5 shadow-lg">
+      <div class="bg-slate-900 border border-emerald-500/30 p-5 rounded-2xl space-y-1 shadow-lg">
         <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">
           💰 Keuntungan Bersih (Set. PPN & PPh)
         </p>
-       </div>
+        <p id="resKeuntunganRingkas" class="val-font text-2xl font-black text-emerald-400 pt-1">
+          Rp 0
+        </p>
+        <p id="resKeuntunganRingkasPerM3" class="val-font text-xs font-bold text-emerald-300/80">
+          Rp 0 / m³
+        </p>
+      </div>
 
     </div>
 
@@ -474,8 +487,11 @@
     setTxt('resHargaBeliDasar', formatRupiah(totalBeliDasar));
     setTxt('resTotalBayarSupplier', formatRupiah(totalBayarSupplier));
 
-    setTxt('resRingkasBayarPembeli', `${formatRupiah(totalOmzetJual)} (${formatRupiah(omzetJualPerM3)} / m³)`);
-    setTxt('resKeuntunganRingkas', `${formatRupiah(kasRiilTotal)} (${formatRupiah(kasRiilPerM3)} / m³)`);
+  setTxt('resRingkasBayarPembeli', formatRupiah(totalOmzetJual));
+    setTxt('resRingkasBayarPembeliPerM3', formatRupiah(omzetJualPerM3) + " / m³");
+
+    setTxt('resKeuntunganRingkas', formatRupiah(kasRiilTotal));
+    setTxt('resKeuntunganRingkasPerM3', formatRupiah(kasRiilPerM3) + " / m³");
   }
 </script>
 </body>
