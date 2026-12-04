@@ -87,7 +87,7 @@
         </h2>
         <!-- TOMBOL RESET / HAPUS DATA -->
         <button onclick="hapusDataInput()" class="text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
-          <span>🗑️</span> Clear
+          <span>🗑️</span> Hapus
         </button>
       </div>
       
@@ -481,28 +481,34 @@
     }
   }
 
-  // Jalankan inisialisasi UI Popup
+ // Jalankan inisialisasi UI Popup
   initPopupPengeluaran();
+
+  // FLAG PENGUNCI SAAT PROSES HAPUS
+  let isDeleting = false;
 
   // =========================================================================
   // LISTEN FIREBASE REALTIME (READ & AUTO FILL FORM)
   // =========================================================================
   onValue(dbRefKalkulator, (snapshot) => {
+    // Abaikan pembacaan saat proses penghapusan sedang berlangsung
+    if (isDeleting) return;
+
     const val = snapshot.val() || {};
     
-    if (inJual && val.hargaJual !== undefined) {
+    if (inJual) {
       inJual.value = val.hargaJual ? cleanNumber(val.hargaJual).toLocaleString('id-ID') : '';
     }
-    if (inTipeJual && val.tipeJual !== undefined) {
-      inTipeJual.value = val.tipeJual;
+    if (inTipeJual) {
+      inTipeJual.value = val.tipeJual !== undefined ? val.tipeJual : 'include';
     }
-    if (inBeli && val.hargaBeli !== undefined) {
+    if (inBeli) {
       inBeli.value = val.hargaBeli ? cleanNumber(val.hargaBeli).toLocaleString('id-ID') : '';
     }
-    if (inKubikasi && val.kubikasi !== undefined) {
+    if (inKubikasi) {
       inKubikasi.value = val.kubikasi ? cleanNumber(val.kubikasi).toLocaleString('id-ID') : '';
     }
-    if (inSkemaPph && val.tarifPph !== undefined) {
+    if (inSkemaPph) {
       const validTarifs = ['0', '0.005', '0.015'];
       const strTarif = String(val.tarifPph);
       inSkemaPph.value = validTarifs.includes(strTarif) ? strTarif : '0.015';
@@ -517,6 +523,9 @@
 
   // SIMPAN DATA INPUT KE FIREBASE (TANPA MENIMPA NODE PENGELUARAN)
   function simpanKeFirebase() {
+    // Jangan simpan jika sedang dalam proses penghapusan
+    if (isDeleting) return;
+
     set(ref(db, "KAS_TONGKANG/kalkulator_pajak/hargaJual"), cleanNumber(inJual ? inJual.value : 0));
     set(ref(db, "KAS_TONGKANG/kalkulator_pajak/tipeJual"), inTipeJual ? inTipeJual.value : 'include');
     set(ref(db, "KAS_TONGKANG/kalkulator_pajak/hargaBeli"), cleanNumber(inBeli ? inBeli.value : 0));
@@ -562,25 +571,39 @@
   // =========================================================================
   // 1. FUNGSI RESET / HAPUS DATA DENGAN KONFIRMASI PERMANEN
   // =========================================================================
-  window.hapusDataInput = function() {
+  window.hapusDataInput = async function() {
     const yakinHapus = confirm("Apakah Anda yakin data ingin dihapus permanen?");
     if (!yakinHapus) return; // Batalkan jika pengguna klik Batal/Cancel
 
-    if (inJual) inJual.value = '';
-    if (inTipeJual) inTipeJual.value = 'include';
-    if (inBeli) inBeli.value = '';
-    if (inKubikasi) inKubikasi.value = '';
-    if (inSkemaPph) inSkemaPph.value = '0';
-    
-    listPengeluaran = {};
-    totalPengeluaran = 0;
-    renderListPengeluaran();
+    // Batalkan timer auto-save yang tertunda dan kunci penyimpanan sementara
+    clearTimeout(timerSave);
+    isDeleting = true;
 
-    // Hapus permanen seluruh node di Firebase
-    remove(dbRefKalkulator);
+    try {
+      if (inJual) inJual.value = '';
+      if (inTipeJual) inTipeJual.value = 'include';
+      if (inBeli) inBeli.value = '';
+      if (inKubikasi) inKubikasi.value = '';
+      if (inSkemaPph) inSkemaPph.value = '0';
+      
+      listPengeluaran = {};
+      totalPengeluaran = 0;
+      renderListPengeluaran();
 
-    hitungSemua();
-    if (inJual) inJual.focus();
+      // Hapus permanen seluruh node di Firebase dan tunggu selesai
+      await remove(dbRefKalkulator);
+
+      hitungSemua();
+      if (inJual) inJual.focus();
+    } catch (error) {
+      console.error("Gagal menghapus data di Firebase:", error);
+      alert("Gagal menghapus data dari server. Periksa koneksi internet Anda.");
+    } finally {
+      // Lepas kunci setelah proses penghapusan selesai
+      setTimeout(() => {
+        isDeleting = false;
+      }, 500);
+    }
   };
 
   // =========================================================================
