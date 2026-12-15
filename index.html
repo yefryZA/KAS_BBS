@@ -64,7 +64,7 @@
         <div class="flex items-center justify-between bg-gray-800 p-3 rounded-xl border border-gray-700 shadow-md">
             <div>
                 <h1 class="text-base font-bold text-white flex items-center gap-1.5">
-                    Kas Mobile
+                    KAS MOBILE
                     <span id="syncBadge" class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
                 </h1>
                 <p class="text-[10px] text-gray-400">PT. Berkah Baja Steel</p>
@@ -93,7 +93,7 @@
         <!-- CONTAINER 1: BLUE CARD (SALDO KAS) -->
         <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-5 rounded-2xl shadow-lg border border-blue-400/30">
             <div class="flex justify-between items-center text-blue-200 text-xs font-medium uppercase tracking-wider mb-1">
-                <span>SALDO BCA DIRUT</span>
+                <span>Saldo Kas Saat Ini</span>
                 <span class="text-[10px] bg-blue-900/60 px-2 py-0.5 rounded-full border border-blue-400/20">Realtime</span>
             </div>
             <div id="cardKasAkhir" class="text-3xl font-black text-white tracking-tight">Rp 0</div>
@@ -112,9 +112,7 @@
                 </span>
             </div>
             <div id="cardPengeluaran" class="text-2xl font-bold text-white">Rp 0</div>
-            <p class="text-[10px] text-red-200/80 mt-2 flex items-center gap-1">
-                👉 Sentuh di sini untuk catat Pengeluaran
-            </p>
+          
         </div>
 
         <!-- CONTAINER 3: GREEN CARD (INVOICE - CLICKABLE) -->
@@ -126,10 +124,7 @@
                 </span>
             </div>
             <div id="cardPenjualan" class="text-2xl font-bold text-white">Rp 0</div>
-            <div id="cardMargin" class="text-xs font-semibold text-emerald-200 mt-1">Laba Bersih: Rp 0</div>
-            <p class="text-[10px] text-emerald-200/80 mt-2 flex items-center gap-1">
-                👉 Sentuh di sini untuk catat Invoice
-            </p>
+            
         </div>
 
         <!-- Riwayat Singkat 5 Transaksi Terakhir -->
@@ -188,74 +183,78 @@
 </div>
 
     <!-- Firebase SDK v10 (ES Modules) -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, set, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAZ2e-WKpiIIn3DkwuuO_v1FfY2Dhxsnrg",
-            authDomain: "system-hasan-lestari.firebaseapp.com",
-            databaseURL: "https://system-hasan-lestari-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "system-hasan-lestari",
-            storageBucket: "system-hasan-lestari.firebasestorage.app",
-            messagingSenderId: "341447120860",
-            appId: "1:341447120860:web:fcc93ac4c7320767cae119"
-        };
+    const firebaseConfig = {
+        apiKey: "AIzaSyAZ2e-WKpiIIn3DkwuuO_v1FfY2Dhxsnrg",
+        authDomain: "system-hasan-lestari.firebaseapp.com",
+        databaseURL: "https://system-hasan-lestari-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "system-hasan-lestari",
+        storageBucket: "system-hasan-lestari.firebasestorage.app",
+        messagingSenderId: "341447120860",
+        appId: "1:341447120860:web:fcc93ac4c7320767cae119"
+    };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-        const rootRef = ref(db, 'sistem_kas');
-        const modalRef = ref(db, 'sistem_kas/modal_awal');
-        const transaksiRef = ref(db, 'sistem_kas/transaksi');
+    const rootRef = ref(db, 'sistem_kas');
+    const modalRef = ref(db, 'sistem_kas/modal_awal');
+    const transaksiRef = ref(db, 'sistem_kas/transaksi');
 
-        let currentModalAwal = 0;
-        let currentTotalPengeluaran = 0;
-        let currentTotalPenjualan = 0;
-        let currentLabaBersih = 0;
-        let transactionsList = [];
+    let currentModalAwal = 0;
+    let currentTotalPengeluaran = 0;
+    let currentTotalPenjualan = 0;
+    let currentLabaBersih = 0;
+    let transactionsList = [];
+    window.txMap = {};
 
-        const MODAL_PASSWORD = "123";
+    const MODAL_PASSWORD = "123";
 
-        const formatIDR = (num) => {
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
-        };
+    const formatIDR = (num) => {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
+    };
 
-        const formatNumberOnly = (num) => {
-            return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num || 0);
-        };
+    const formatNumberOnly = (num) => {
+        return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num || 0);
+    };
 
-        const formatNumberWithCommas = (val) => {
-            const raw = String(val).replace(/\D/g, '');
-            if (!raw) return '';
-            return parseInt(raw, 10).toLocaleString('en-US');
-        };
+    const formatNumberWithCommas = (val) => {
+        const raw = String(val).replace(/\D/g, '');
+        if (!raw) return '';
+        return parseInt(raw, 10).toLocaleString('en-US');
+    };
 
-        const parseRawNumber = (formattedStr) => {
-            if (!formattedStr) return 0;
-            return parseFloat(String(formattedStr).replace(/,/g, '')) || 0;
-        };
+    const parseRawNumber = (formattedStr) => {
+        if (!formattedStr) return 0;
+        return parseFloat(String(formattedStr).replace(/,/g, '')) || 0;
+    };
 
-        // Format Otomatis Koma di Input
-        const inputModal = document.getElementById('inputModalAwal');
-        const inputAmount = document.getElementById('txAmount');
+    // Format Otomatis Koma di Input
+    const inputModal = document.getElementById('inputModalAwal');
+    const inputAmount = document.getElementById('txAmount');
+    const editTxAmountInput = document.getElementById('edit-tx-amount');
 
-        [inputModal, inputAmount].forEach(input => {
+    [inputModal, inputAmount].forEach(input => {
+        if (input) {
             input.addEventListener('input', (e) => {
                 e.target.value = formatNumberWithCommas(e.target.value);
             });
-        });
+        }
+    });
 
-        // PASSWORD AKSES KAS MOBILE:
-        const PASSWORD_KEUANGAN = "BBS2026";
+    // PASSWORD AKSES KAS MOBILE:
+    const PASSWORD_KEUANGAN = "BBS2026";
 
-        document.addEventListener("DOMContentLoaded", () => {
-            const loginModal = document.getElementById("loginModal");
-            const loginForm = document.getElementById("loginForm");
-            const inputPassword = document.getElementById("inputPassword");
-            const loginError = document.getElementById("loginError");
+    document.addEventListener("DOMContentLoaded", () => {
+        const loginModal = document.getElementById("loginModal");
+        const loginForm = document.getElementById("loginForm");
+        const inputPassword = document.getElementById("inputPassword");
+        const loginError = document.getElementById("loginError");
 
-            // Cek status login sesi browser
+        if (loginModal && inputPassword && loginForm) {
             if (sessionStorage.getItem("kas_authenticated") === "true") {
                 loginModal.classList.add("hidden");
             } else {
@@ -263,95 +262,103 @@
                 inputPassword.focus();
             }
 
-            // Validasi Password
             loginForm.addEventListener("submit", (e) => {
                 e.preventDefault();
                 if (inputPassword.value === PASSWORD_KEUANGAN) {
                     sessionStorage.setItem("kas_authenticated", "true");
                     loginModal.classList.add("hidden");
-                    loginError.classList.add("hidden");
+                    if (loginError) loginError.classList.add("hidden");
                     inputPassword.value = "";
                 } else {
-                    loginError.classList.remove("hidden");
+                    if (loginError) loginError.classList.remove("hidden");
                     inputPassword.value = "";
                     inputPassword.focus();
                 }
             });
-        });
-
-        // Kunci ulang manual (Tombol Gembok kecil)
-        function lockApp() {
-            sessionStorage.removeItem("kas_authenticated");
-            const loginModal = document.getElementById("loginModal");
-            loginModal.classList.remove("hidden");
-            document.getElementById("inputPassword").focus();
         }
-        
-        // Unlock Modal Awal via Password
-        window.unlockModal = () => {
-            const container = document.getElementById('modalAwalContainer');
-            if (inputModal.disabled) {
-                const pass = prompt("Masukkan Password Modal Awal:");
-                if (pass === MODAL_PASSWORD) {
-                    inputModal.disabled = false;
-                    container.classList.remove('hidden');
-                    inputModal.focus();
-                } else if (pass !== null) {
-                    alert("Password salah!");
-                }
-            } else {
-                inputModal.disabled = true;
-                container.classList.add('hidden');
-            }
-        };
+    });
 
+    // Kunci ulang manual (Tombol Gembok kecil)
+    window.lockApp = function lockApp() {
+        sessionStorage.removeItem("kas_authenticated");
+        const loginModal = document.getElementById("loginModal");
+        if (loginModal) loginModal.classList.remove("hidden");
+        const passEl = document.getElementById("inputPassword");
+        if (passEl) passEl.focus();
+    };
+
+    // Unlock Modal Awal via Password
+    window.unlockModal = () => {
+        const container = document.getElementById('modalAwalContainer');
+        if (!inputModal) return;
+        if (inputModal.disabled) {
+            const pass = prompt("Masukkan Password Modal Awal:");
+            if (pass === MODAL_PASSWORD) {
+                inputModal.disabled = false;
+                if (container) container.classList.remove('hidden');
+                inputModal.focus();
+            } else if (pass !== null) {
+                alert("Password salah!");
+            }
+        } else {
+            inputModal.disabled = true;
+            if (container) container.classList.add('hidden');
+        }
+    };
+
+    if (inputModal) {
         inputModal.addEventListener('change', (e) => {
             const val = parseRawNumber(e.target.value);
             set(modalRef, val);
         });
+    }
 
-        // POPUP MODAL CONTROL
-        const modalPopup = document.getElementById('inputModalPopup');
-        const txTypeInput = document.getElementById('txType');
-        const modalTitle = document.getElementById('modalTitle');
-        const modalIndicator = document.getElementById('modalIndicator');
-        const btnSubmitModal = document.getElementById('btnSubmitModal');
+    // POPUP MODAL CONTROL
+    const modalPopup = document.getElementById('inputModalPopup');
+    const txTypeInput = document.getElementById('txType');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalIndicator = document.getElementById('modalIndicator');
+    const btnSubmitModal = document.getElementById('btnSubmitModal');
 
-        window.openModal = (type) => {
-            txTypeInput.value = type;
-            document.getElementById('txDesc').value = '';
-            inputAmount.value = '';
+    window.openModal = (type) => {
+        if (txTypeInput) txTypeInput.value = type;
+        const descEl = document.getElementById('txDesc');
+        if (descEl) descEl.value = '';
+        if (inputAmount) inputAmount.value = '';
 
-            if (type === 'pengeluaran') {
-                modalTitle.innerText = "Input Pengeluaran";
-                modalIndicator.className = "w-3 h-3 rounded-full bg-red-500 animate-pulse";
-                btnSubmitModal.className = "flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition";
-            } else {
-                modalTitle.innerText = "Input Invoice (Pendapatan)";
-                modalIndicator.className = "w-3 h-3 rounded-full bg-emerald-500 animate-pulse";
-                btnSubmitModal.className = "flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition";
-            }
+        if (type === 'pengeluaran') {
+            if (modalTitle) modalTitle.innerText = "Input Pengeluaran";
+            if (modalIndicator) modalIndicator.className = "w-3 h-3 rounded-full bg-red-500 animate-pulse";
+            if (btnSubmitModal) btnSubmitModal.className = "flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition";
+        } else {
+            if (modalTitle) modalTitle.innerText = "Input Invoice (Pendapatan)";
+            if (modalIndicator) modalIndicator.className = "w-3 h-3 rounded-full bg-emerald-500 animate-pulse";
+            if (btnSubmitModal) btnSubmitModal.className = "flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition";
+        }
 
-            modalPopup.classList.remove('hidden');
-        };
+        if (modalPopup) modalPopup.classList.remove('hidden');
+    };
 
-        window.closeModal = () => {
-            modalPopup.classList.add('hidden');
-        };
+    window.closeModal = () => {
+        if (modalPopup) modalPopup.classList.add('hidden');
+    };
 
-       // Submit Form dari PopUp
-        document.getElementById('mobileTxForm').addEventListener('submit', (e) => {
+    // Submit Form dari PopUp
+    const mobileTxForm = document.getElementById('mobileTxForm');
+    if (mobileTxForm) {
+        mobileTxForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const inputDate = document.getElementById('txDate');
-            const date = inputDate ? inputDate.value : new Date().toISOString().split('T')[0];
-            const type = txTypeInput.value;
-            const desc = document.getElementById('txDesc').value.trim();
-            const amount = parseRawNumber(inputAmount.value);
+            const date = inputDate && inputDate.value ? inputDate.value : new Date().toISOString().split('T')[0];
+            const type = txTypeInput ? txTypeInput.value : 'penjualan';
+            const descEl = document.getElementById('txDesc');
+            const desc = descEl ? descEl.value.trim() : '';
+            const amount = parseRawNumber(inputAmount ? inputAmount.value : 0);
 
             if (!date || !desc || amount <= 0) return;
 
             push(transaksiRef, {
-                date,      // <-- Menyimpan tanggal ke Firebase
+                date,
                 type,
                 desc,
                 amount,
@@ -360,103 +367,309 @@
                 closeModal();
             });
         });
-
-        // Hapus Item
-        window.deleteTx = (key) => {
-            if (confirm('Hapus transaksi ini?')) {
-                const itemRef = ref(db, `sistem_kas/transaksi/${key}`);
-                remove(itemRef);
-            }
-        };
-
-        // Helper format tanggal (mendukung format string 'YYYY-MM-DD' maupun Timestamp)
-        const formatDate = (rawDate) => {
-            if (!rawDate) return '-';
-            let d;
-            if (typeof rawDate === 'string' && rawDate.includes('-') && !rawDate.includes('T')) {
-                d = new Date(rawDate + 'T00:00:00');
-            } else {
-                d = new Date(rawDate);
-            }
-
-            if (isNaN(d.getTime())) return '-';
-
-            return d.toLocaleDateString('id-ID', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric'
-            });
-        };
-
-             // SYNC REALTIME FIREBASE (MOBILE VERSI)
-    onValue(rootRef, (snapshot) => {
-    const data = snapshot.val() || {};
-    
-    const badge = document.getElementById('syncBadge');
-    if (badge) badge.className = "w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]";
-
-    currentModalAwal = parseFloat(data.modal_awal) || 0;
-    if (document.activeElement !== inputModal) {
-        inputModal.value = currentModalAwal > 0 ? formatNumberWithCommas(currentModalAwal) : '';
     }
 
-    const transaksiObj = data.transaksi || {};
-    currentTotalPengeluaran = 0;
-    currentTotalPenjualan = 0;
-    transactionsList = [];
+    // Hapus Item
+    window.deleteTx = (key) => {
+        if (confirm('Hapus transaksi ini?')) {
+            const itemRef = ref(db, `sistem_kas/transaksi/${key}`);
+            remove(itemRef);
+        }
+    };
 
-    const recentListContainer = document.getElementById('recentTxList');
-    if (recentListContainer) recentListContainer.innerHTML = '';
+    // Helper parsing tanggal aman (YYYY-MM-DD atau Timestamp)
+    function parseSafeDate(rawDate) {
+        if (!rawDate) return null;
+        if (typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
+            return new Date(rawDate.trim() + 'T00:00:00');
+        }
+        const d = new Date(rawDate);
+        return isNaN(d.getTime()) ? null : d;
+    }
 
-    const keys = Object.keys(transaksiObj);
+    const formatDate = (rawDate) => {
+        const d = parseSafeDate(rawDate);
+        if (!d) return '-';
+        return d.toLocaleDateString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
 
-    if (keys.length === 0) {
-        if (recentListContainer) recentListContainer.innerHTML = '<div class="text-center text-xs text-gray-500 py-3">Belum ada transaksi.</div>';
-    } else {
-        keys.reverse().forEach((key, index) => {
-            const t = transaksiObj[key];
-            t.key = key;
-            transactionsList.push(t);
-
-            if (t.type === 'pengeluaran') currentTotalPengeluaran += t.amount;
-            if (t.type === 'penjualan') currentTotalPenjualan += t.amount;
-
-            // Tampilkan max 5 riwayat terbaru di HP (prioritas t.date)
-            if (recentListContainer && index < 5) {
-                const rawDate = t.date || t.createdAt || t.updatedAt;
-                const tglFormatted = formatDate(rawDate);
-
-                const itemDiv = document.createElement('div');
-                itemDiv.className = "flex justify-between items-center bg-gray-900/80 p-2.5 rounded-xl border border-gray-700/50 text-xs";
-                itemDiv.innerHTML = `
-                    <div class="flex items-center gap-2 overflow-hidden">
-                        <span class="w-2 h-2 rounded-full flex-shrink-0 ${t.type === 'penjualan' ? 'bg-emerald-500' : 'bg-red-500'}"></span>
-                        <div class="overflow-hidden">
-                            <div class="text-[10px] text-gray-400 font-normal">📅 ${tglFormatted}</div>
-                            <div class="truncate font-medium text-gray-200">${t.desc}</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <span class="font-bold ${t.type === 'penjualan' ? 'text-emerald-400' : 'text-red-400'}">
-                            ${t.type === 'penjualan' ? '+' : '-'} ${formatIDR(t.amount)}
-                        </span>
-                        <button onclick="deleteTx('${key}')" class="text-gray-500 hover:text-red-400 text-xs font-bold px-1">✕</button>
-                    </div>
-                `;
-                recentListContainer.appendChild(itemDiv);
-            }
+    function formatHariTanggalLengkap(rawDate) {
+        const d = parseSafeDate(rawDate);
+        if (!d) return '-';
+        return d.toLocaleDateString('id-ID', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
         });
     }
 
-    currentLabaBersih = currentTotalPenjualan - currentTotalPengeluaran;
-    const kasAkhir = currentModalAwal - currentTotalPengeluaran + currentTotalPenjualan;
+    function toTxInputDate(rawDate) {
+        const d = parseSafeDate(rawDate);
+        if (!d) return new Date().toISOString().slice(0, 10);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
 
-    if (document.getElementById('cardModal')) document.getElementById('cardModal').innerText = formatIDR(currentModalAwal);
-    if (document.getElementById('cardPengeluaran')) document.getElementById('cardPengeluaran').innerText = formatIDR(currentTotalPengeluaran);
-    if (document.getElementById('cardPenjualan')) document.getElementById('cardPenjualan').innerText = formatIDR(currentTotalPenjualan);
-    if (document.getElementById('cardMargin')) document.getElementById('cardMargin').innerText = `Laba Bersih: ${formatIDR(currentLabaBersih)}`;
-    if (document.getElementById('cardKasAkhir')) document.getElementById('cardKasAkhir').innerText = formatIDR(kasAkhir);
-});
-    </script>
+    // --- INISIALISASI POPUP PILIHAN EDIT / HAPUS ---
+    (function initTxActionModal() {
+        if (document.getElementById('tx-action-modal')) return;
+
+        const modalHTML = `
+        <div id="tx-action-modal" onclick="if(event.target.id==='tx-action-modal') closeTxActionModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:9999; justify-content:center; align-items:center; padding:16px; box-sizing:border-box; font-family:'Poppins', sans-serif;">
+            <div style="background:#161b22; border:1px solid rgba(0,229,255,0.45); border-radius:14px; width:100%; max-width:340px; padding:18px; color:#fff; box-shadow:0 12px 32px rgba(0,0,0,0.65);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span style="font-size:14px; font-weight:700; color:#00e5ff;">⚙️ PILIH TINDAKAN</span>
+                    <button type="button" onclick="closeTxActionModal()" style="background:transparent; border:none; color:#9ca3af; font-size:16px; cursor:pointer; padding:2px 6px;">✕</button>
+                </div>
+
+                <div id="tx-action-info" style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px; margin-bottom:14px; font-size:12px; color:#d1d5db; word-break:break-word;">
+                    Pilih tindakan untuk transaksi ini.
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button id="btn-tx-edit" type="button" style="padding:10px 12px; border-radius:10px; border:1px solid #00e5ff; background:rgba(0,229,255,0.14); color:#00e5ff; font-weight:700; font-size:12px; cursor:pointer;">
+                        ✏️ Edit
+                    </button>
+                    <button id="btn-tx-delete" type="button" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.6); background:rgba(239,68,68,0.16); color:#f87171; font-weight:700; font-size:12px; cursor:pointer;">
+                        🗑️ Hapus
+                    </button>
+                </div>
+            </div>
+        </div>`;
+
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+    })();
+
+    window.closeTxActionModal = () => {
+        const modal = document.getElementById('tx-action-modal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.handleTxAction = (key) => {
+        const modal = document.getElementById('tx-action-modal');
+        const infoEl = document.getElementById('tx-action-info');
+        const btnEdit = document.getElementById('btn-tx-edit');
+        const btnDelete = document.getElementById('btn-tx-delete');
+
+        if (!modal || !btnEdit || !btnDelete) return;
+
+        const txData = window.txMap && window.txMap[key] ? window.txMap[key] : null;
+        if (infoEl) {
+            if (txData) {
+                const sign = txData.type === 'penjualan' ? '+' : '-';
+                infoEl.innerHTML = `
+                    <div style="font-weight:600; color:#f3f4f6; margin-bottom:3px;">${txData.desc || 'Transaksi'}</div>
+                    <div style="font-size:11px; color:#9ca3af;">Nominal: <strong style="color:#fff;">${sign} ${formatIDR(txData.amount || 0)}</strong></div>
+                `;
+            } else {
+                infoEl.innerText = 'Pilih tindakan untuk transaksi ini.';
+            }
+        }
+
+        btnEdit.onclick = () => {
+            closeTxActionModal();
+            openEditTxModal(key);
+        };
+
+        btnDelete.onclick = () => {
+            closeTxActionModal();
+            deleteTx(key);
+        };
+
+        modal.style.display = 'flex';
+    };
+
+    // --- INISIALISASI MODAL EDIT TRANSAKSI ---
+    (function initEditTxModal() {
+        if (document.getElementById('custom-edit-tx-modal')) return;
+
+        const modalHTML = `
+        <div id="custom-edit-tx-modal" onclick="if(event.target.id==='custom-edit-tx-modal') closeEditTxModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; justify-content:center; align-items:center; padding:15px; box-sizing:border-box; font-family:'Poppins', sans-serif;">
+            <div style="background:#161b22; border:1px solid #00e5ff; border-radius:12px; width:100%; max-width:380px; padding:20px; color:#fff; box-shadow:0 0 25px rgba(0,229,255,0.25);">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; margin-bottom:14px;">
+                    <h3 style="margin:0; font-size:15px; color:#00e5ff;">✏️ EDIT TRANSAKSI</h3>
+                    <button type="button" onclick="closeEditTxModal()" style="background:transparent; border:none; color:#9ca3af; font-size:16px; cursor:pointer;">✕</button>
+                </div>
+
+                <input type="hidden" id="edit-tx-key">
+
+                <div style="margin-bottom:12px;">
+                    <label style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Jenis Transaksi</label>
+                    <select id="edit-tx-type" style="width:100%; padding:8px; border-radius:6px; border:1px solid #333; background:#0d1117; color:#fff; font-weight:bold; box-sizing:border-box;">
+                        <option value="penjualan">Penjualan (+)</option>
+                        <option value="pengeluaran">Pengeluaran (-)</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:12px;">
+                    <label style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Tanggal</label>
+                    <input type="date" id="edit-tx-date" style="width:100%; padding:8px; border-radius:6px; border:1px solid #333; background:#0d1117; color:#fff; font-weight:bold; box-sizing:border-box; color-scheme:dark;">
+                </div>
+
+                <div style="margin-bottom:12px;">
+                    <label style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Keterangan</label>
+                    <input type="text" id="edit-tx-desc" style="width:100%; padding:8px; border-radius:6px; border:1px solid #333; background:#0d1117; color:#fff; box-sizing:border-box;">
+                </div>
+
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Nominal (Rp)</label>
+                    <input type="text" inputmode="numeric" id="edit-tx-amount" style="width:100%; padding:8px; border-radius:6px; border:1px solid #333; background:#0d1117; color:#00e5ff; font-weight:bold; box-sizing:border-box;">
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="closeEditTxModal()" style="flex:1; padding:10px; border-radius:6px; border:1px solid #555; background:transparent; color:#ccc; font-weight:bold; cursor:pointer;">Batal</button>
+                    <button type="button" onclick="simpanEditTx()" style="flex:1; padding:10px; border-radius:6px; border:none; background:#00e5ff; color:#000; font-weight:bold; cursor:pointer;">💾 Simpan</button>
+                </div>
+            </div>
+        </div>`;
+
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+        const editAmtEl = document.getElementById('edit-tx-amount');
+        if (editAmtEl) {
+            editAmtEl.addEventListener('input', (e) => {
+                e.target.value = formatNumberWithCommas(e.target.value);
+            });
+        }
+    })();
+
+    window.closeEditTxModal = () => {
+        const modal = document.getElementById('custom-edit-tx-modal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.openEditTxModal = (key) => {
+        const tx = window.txMap && window.txMap[key] ? window.txMap[key] : null;
+        if (!tx) {
+            alert("Data transaksi tidak ditemukan.");
+            return;
+        }
+
+        document.getElementById('edit-tx-key').value = key;
+        document.getElementById('edit-tx-type').value = tx.type === 'pengeluaran' ? 'pengeluaran' : 'penjualan';
+        document.getElementById('edit-tx-date').value = toTxInputDate(tx.date || tx.createdAt || tx.updatedAt);
+        document.getElementById('edit-tx-desc').value = tx.desc || '';
+        document.getElementById('edit-tx-amount').value = formatNumberWithCommas(tx.amount || 0);
+
+        const modal = document.getElementById('custom-edit-tx-modal');
+        if (modal) modal.style.display = 'flex';
+    };
+
+    window.simpanEditTx = async () => {
+        const key = document.getElementById('edit-tx-key').value;
+        const type = document.getElementById('edit-tx-type').value;
+        const dateVal = document.getElementById('edit-tx-date').value;
+        const desc = document.getElementById('edit-tx-desc').value.trim();
+        const amount = parseRawNumber(document.getElementById('edit-tx-amount').value);
+
+        if (!dateVal || !desc || amount <= 0) {
+            alert("Lengkapi tanggal, keterangan, dan nominal (> 0).");
+            return;
+        }
+
+        try {
+            closeEditTxModal();
+            const itemRef = ref(db, `sistem_kas/transaksi/${key}`);
+            await update(itemRef, {
+                type,
+                date: dateVal,
+                desc,
+                amount,
+                updatedAt: Date.now()
+            });
+        } catch (err) {
+            console.error("Gagal update transaksi:", err);
+            alert("Gagal menyimpan perubahan transaksi.");
+        }
+    };
+
+    // SYNC REALTIME FIREBASE (MOBILE VERSI)
+    onValue(rootRef, (snapshot) => {
+        const data = snapshot.val() || {};
+
+        const badge = document.getElementById('syncBadge');
+        if (badge) badge.className = "w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]";
+
+        currentModalAwal = parseFloat(data.modal_awal) || 0;
+        if (inputModal && document.activeElement !== inputModal) {
+            inputModal.value = currentModalAwal > 0 ? formatNumberWithCommas(currentModalAwal) : '';
+        }
+
+        const transaksiObj = data.transaksi || {};
+        currentTotalPengeluaran = 0;
+        currentTotalPenjualan = 0;
+        transactionsList = [];
+        window.txMap = {};
+
+        const recentListContainer = document.getElementById('recentTxList');
+        if (recentListContainer) recentListContainer.innerHTML = '';
+
+        const keys = Object.keys(transaksiObj);
+
+        if (keys.length === 0) {
+            if (recentListContainer) {
+                recentListContainer.innerHTML = '<div class="text-center text-xs text-gray-500 py-3">Belum ada transaksi.</div>';
+            }
+        } else {
+            keys.reverse().forEach((key) => {
+                const t = transaksiObj[key];
+                t.key = key;
+                transactionsList.push(t);
+                window.txMap[key] = t;
+
+                const nominal = Number(t.amount) || 0;
+                if (t.type === 'pengeluaran') currentTotalPengeluaran += nominal;
+                if (t.type === 'penjualan') currentTotalPenjualan += nominal;
+
+                if (recentListContainer) {
+                    const rawDate = t.date || t.createdAt || t.updatedAt;
+                    const hariTanggal = formatHariTanggalLengkap(rawDate);
+                    const isPenjualan = t.type === 'penjualan';
+
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = "flex justify-between items-start gap-2 bg-gray-900/80 p-2.5 rounded-xl border border-gray-700/50 text-xs";
+                    itemDiv.innerHTML = `
+                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                            <span class="w-2 h-2 rounded-full flex-shrink-0 mt-1 ${isPenjualan ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                                <!-- Baris 1: Hari, tanggal -->
+                                <div class="text-[11px] text-gray-400 font-normal">📅 ${hariTanggal}</div>
+                                <!-- Baris 2: Keterangan lengkap (tidak terpotong) -->
+                                <div class="font-medium text-gray-200 break-words whitespace-normal leading-snug">${t.desc || '-'}</div>
+                                <!-- Baris 3: Jumlah nominal -->
+                                <div class="font-bold text-sm ${isPenjualan ? 'text-emerald-400' : 'text-red-400'}">
+                                    ${isPenjualan ? '+' : '-'} ${formatIDR(nominal)}
+                                </div>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="handleTxAction('${key}')"
+                            title="Edit atau Hapus"
+                            class="text-gray-400 hover:text-cyan-400 text-xs font-bold px-2 py-1 rounded-lg bg-gray-800/80 border border-gray-700/60 flex-shrink-0 cursor-pointer"
+                        >✕</button>
+                    `;
+                    recentListContainer.appendChild(itemDiv);
+                }
+            });
+        }
+
+        currentLabaBersih = currentTotalPenjualan - currentTotalPengeluaran;
+        const kasAkhir = currentModalAwal - currentTotalPengeluaran + currentTotalPenjualan;
+
+        if (document.getElementById('cardModal')) document.getElementById('cardModal').innerText = formatIDR(currentModalAwal);
+        if (document.getElementById('cardPengeluaran')) document.getElementById('cardPengeluaran').innerText = formatIDR(currentTotalPengeluaran);
+        if (document.getElementById('cardPenjualan')) document.getElementById('cardPenjualan').innerText = formatIDR(currentTotalPenjualan);
+        if (document.getElementById('cardMargin')) document.getElementById('cardMargin').innerText = `Laba Bersih: ${formatIDR(currentLabaBersih)}`;
+        if (document.getElementById('cardKasAkhir')) document.getElementById('cardKasAkhir').innerText = formatIDR(kasAkhir);
+    });
+</script>
 </body>
 </html>
